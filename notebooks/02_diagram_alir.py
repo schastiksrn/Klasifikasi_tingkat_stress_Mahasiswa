@@ -1,68 +1,111 @@
-# 02_diagram_alir - Gambar 1 diagram alir project (output PNG untuk lampiran proposal)
+# 02_diagram_alir - Gambar 1 flowchart project (simbol baku: terminator, proses, decision)
 from pathlib import Path
 
 import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
+from matplotlib.patches import Ellipse, Polygon, Rectangle
 
 OUT = Path(__file__).resolve().parents[1] / "output/gambar1_diagram_alir.png"
 
-steps = [
-    ("Identifikasi Masalah", "Tingkat stres mahasiswa sulit terdeteksi dini"),
-    ("Pengumpulan Data", "Kaggle: StressLevelDataset.csv (1.100 x 21)"),
-    ("Pemeriksaan Kualitas Data", "missing, duplikat, konstanta, tipe data"),
-    ("Exploratory Data Analysis", "deskriptif, distribusi target, korelasi"),
-    ("Deteksi Outlier", "IQR 1,5x, z-score, jarak Mahalanobis"),
-    ("Pra-pemrosesan", "split 80:20 stratified, standardisasi"),
-    ("Pemodelan", "Random Forest, SVM, Logistic Regression"),
-    ("Evaluasi", "Accuracy, Precision, Recall, F1, 5-fold CV"),
-    ("Interpretasi", "feature importance tiap model"),
-    ("Kesimpulan dan Laporan", "rekomendasi algoritma terbaik"),
+X_MAIN, X_SIDE = 3.4, 8.0
+W_MAIN, W_DIAMOND, W_SIDE = 3.6, 3.4, 3.4
+H_PROC, H_DIAMOND, H_TERM = 0.66, 1.10, 0.56
+GAP = 0.44
+
+NODES = [
+    ("term", "Mulai", ""),
+    ("proc", "Pengumpulan Data", "Kaggle: StressLevelDataset.csv (1.100 x 21)"),
+    ("proc", "Pemeriksaan Kualitas Data", "missing, duplikat, konstanta, tipe data"),
+    ("decision", "Kualitas data\nmemadai?", ""),
+    ("proc", "Exploratory Data Analysis", "deskriptif, distribusi target, korelasi"),
+    ("proc", "Deteksi Outlier", "IQR 1,5x, z-score, jarak Mahalanobis"),
+    ("decision", "Outlier\nditemukan?", ""),
+    ("proc", "Pra-pemrosesan", "split 80:20 stratified, standardisasi z-score"),
+    ("proc", "Pemodelan", "Random Forest, SVM, Logistic Regression"),
+    ("proc", "Evaluasi", "Accuracy, Precision, Recall, F1, 5-fold CV"),
+    ("proc", "Interpretasi", "feature importance tiap model"),
+    ("term", "Selesai", "kesimpulan dan laporan"),
 ]
 
-W, H, GAP = 5.6, 0.72, 0.42
-total = len(steps) * H + (len(steps) - 1) * GAP
-fig, ax = plt.subplots(figsize=(9.2, 11.2))
+SIDE = {
+    3: ("Perbaikan data", "imputasi / hapus duplikat", "Tidak"),
+    6: ("Outlier dipertahankan", "kategori ujung ordinal, bukan error", "Ya"),
+}
+
+EDGE, FILL = "#1f3a5f", "#eaf1f8"
+ACCENT_EDGE, ACCENT_FILL = "#8a5a00", "#fff5e0"
+
+
+def draw_process(ax, x, y, w, h, title, sub, edge=EDGE, fill=FILL):
+    ax.add_patch(Rectangle((x - w / 2, y - h / 2), w, h, linewidth=1.3, edgecolor=edge, facecolor=fill))
+    if sub:
+        ax.text(x, y + h * 0.17, title, ha="center", va="center", fontsize=10, fontweight="bold", color="#12263a")
+        ax.text(x, y - h * 0.22, sub, ha="center", va="center", fontsize=7.8, color="#3c4a5a")
+    else:
+        ax.text(x, y, title, ha="center", va="center", fontsize=10, fontweight="bold", color="#12263a")
+
+
+def draw_terminator(ax, x, y, w, h, title, sub):
+    ax.add_patch(Ellipse((x, y), w, h, linewidth=1.3, edgecolor="#0f5132", facecolor="#e3f2e8"))
+    if sub:
+        ax.text(x, y + h * 0.15, title, ha="center", va="center", fontsize=10, fontweight="bold", color="#0f3d24")
+        ax.text(x, y - h * 0.22, sub, ha="center", va="center", fontsize=7.6, color="#2c5340")
+    else:
+        ax.text(x, y, title, ha="center", va="center", fontsize=10, fontweight="bold", color="#0f3d24")
+
+
+def draw_diamond(ax, x, y, w, h, text):
+    ax.add_patch(Polygon(
+        [(x, y + h / 2), (x + w / 2, y), (x, y - h / 2), (x - w / 2, y)],
+        closed=True, linewidth=1.3, edgecolor=EDGE, facecolor="#dfe9f5",
+    ))
+    ax.text(x, y, text, ha="center", va="center", fontsize=8.6, fontweight="bold", color="#12263a")
+
+
+fig, ax = plt.subplots(figsize=(10.2, 13.4))
+
+heights = [H_TERM if k == "term" else H_DIAMOND if k == "decision" else H_PROC for k, _, _ in NODES]
+total = sum(heights) + GAP * (len(NODES) - 1)
 ax.set_xlim(0, 10.6)
-ax.set_ylim(-0.3, total + 0.3)
+ax.set_ylim(-0.2, total + 0.2)
 ax.axis("off")
 
-cx = 3.5
-centers = []
-for i, (title, sub) in enumerate(steps):
-    y = total - i * (H + GAP) - H
-    box = FancyBboxPatch(
-        (cx - W / 2, y), W, H,
-        boxstyle="round,pad=0.03,rounding_size=0.12",
-        linewidth=1.3, edgecolor="#1f3a5f", facecolor="#eaf1f8",
-    )
-    ax.add_patch(box)
-    ax.text(cx, y + H * 0.66, title, ha="center", va="center", fontsize=11, fontweight="bold", color="#12263a")
-    ax.text(cx, y + H * 0.28, sub, ha="center", va="center", fontsize=8.8, color="#3c4a5a")
-    centers.append((y, y + H))
+centers, cursor = [], total
+for kind, title, sub in NODES:
+    h = H_TERM if kind == "term" else H_DIAMOND if kind == "decision" else H_PROC
+    y = cursor - h / 2
+    if kind == "term":
+        draw_terminator(ax, X_MAIN, y, W_MAIN, h, title, sub)
+    elif kind == "decision":
+        draw_diamond(ax, X_MAIN, y, W_DIAMOND, h, title)
+    else:
+        draw_process(ax, X_MAIN, y, W_MAIN, h, title, sub)
+    centers.append(y)
+    cursor -= h + GAP
 
-for i in range(len(steps) - 1):
-    ax.add_patch(FancyArrowPatch(
-        (cx, centers[i][0] - 0.02), (cx, centers[i + 1][1] + 0.02),
-        arrowstyle="-|>", mutation_scale=16, linewidth=1.3, color="#1f3a5f",
-    ))
+for i in range(len(NODES) - 1):
+    start = (X_MAIN, centers[i] - heights[i] / 2)
+    end = (X_MAIN, centers[i + 1] + heights[i + 1] / 2)
+    ax.annotate("", xy=end, xytext=start,
+                arrowprops=dict(arrowstyle="-|>", mutation_scale=14, linewidth=1.2, color=EDGE))
+    if i in SIDE:
+        ax.text(X_MAIN - 0.14, (start[1] + end[1]) / 2, "Ya", ha="right", va="center",
+                fontsize=8.2, color=EDGE, style="italic")
 
-y5 = centers[4][0]
-note_w, note_h = 3.5, 1.0
-note_x, note_y = 6.85, y5 + H / 2 - note_h / 2
-ax.add_patch(FancyBboxPatch(
-    (note_x, note_y), note_w, note_h,
-    boxstyle="round,pad=0.03,rounding_size=0.12",
-    linewidth=1.1, edgecolor="#8a5a00", facecolor="#fff5e0", linestyle="--",
-))
-ax.text(note_x + note_w / 2, note_y + note_h * 0.68, "Outlier dipertahankan", ha="center", va="center", fontsize=9, fontweight="bold", color="#6b4700")
-ax.text(note_x + note_w / 2, note_y + note_h * 0.3, "kategori ujung ordinal, bukan kesalahan", ha="center", va="center", fontsize=7.8, color="#6b4700")
-ax.add_patch(FancyArrowPatch(
-    (cx + W / 2 + 0.05, y5 + H / 2), (note_x - 0.05, y5 + H / 2),
-    arrowstyle="-|>", mutation_scale=13, linewidth=1.1, color="#8a5a00", linestyle="--",
-))
+for idx, (title, sub, branch_label) in SIDE.items():
+    y_d = centers[idx]
+    draw_process(ax, X_SIDE, y_d, W_SIDE, H_PROC, title, sub, edge=ACCENT_EDGE, fill=ACCENT_FILL)
+    ax.annotate("", xy=(X_SIDE - W_SIDE / 2, y_d), xytext=(X_MAIN + W_DIAMOND / 2, y_d),
+                arrowprops=dict(arrowstyle="-|>", mutation_scale=14, linewidth=1.2, color=ACCENT_EDGE))
+    ax.text((X_MAIN + W_DIAMOND / 2 + X_SIDE - W_SIDE / 2) / 2, y_d + 0.12, branch_label,
+            ha="center", va="bottom", fontsize=8.2, color=ACCENT_EDGE, style="italic")
+
+    merge_y = centers[idx + 1] + heights[idx + 1] / 2 + 0.18
+    ax.annotate("", xy=(X_MAIN, merge_y), xytext=(X_SIDE, y_d - H_PROC / 2),
+                arrowprops=dict(arrowstyle="-|>", mutation_scale=13, linewidth=1.1, color=ACCENT_EDGE,
+                                connectionstyle="angle,angleA=-90,angleB=180,rad=0"))
 
 fig.savefig(OUT, dpi=300, bbox_inches="tight", facecolor="white")
 print("saved", OUT)
